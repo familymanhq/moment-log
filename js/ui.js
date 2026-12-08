@@ -1,0 +1,124 @@
+// Small DOM and date helpers shared by the screens.
+// Text always goes in as text nodes, never as HTML.
+
+import { localDate, toDate, shiftDays } from './format.js';
+
+export { toDate, shiftDays };
+
+export function h(tag, attrs, ...children) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v === false || v == null) continue;
+    if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+    else if (k === 'class') el.className = v;
+    else if (k === 'value') el.value = v;
+    else el.setAttribute(k, v === true ? '' : v);
+  }
+  el.append(...children.flat(Infinity).filter((c) => c !== false && c != null));
+  return el;
+}
+
+const SVG = 'http://www.w3.org/2000/svg';
+const ICONS = {
+  gear: 'M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Zm7.4-3.5-.1 1.2 2 1.6-2 3.4-2.4-1-2 1.2-.4 2.6h-5l-.4-2.6-2-1.2-2.4 1-2-3.4 2-1.6a8 8 0 0 1 0-2.4l-2-1.6 2-3.4 2.4 1 2-1.2.4-2.6h5l.4 2.6 2 1.2 2.4-1 2 3.4-2 1.6.1 1.2Z',
+  pen: 'M4 20h4L19 9l-4-4L4 16v4Zm9-13 4 4',
+  list: 'M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01',
+  bars: 'M5 20V11m7 9V4m7 16v-6',
+  calendar: 'M5 5h14v15H5zM5 10h14M9 3v4m6-4v4',
+  back: 'M15 5l-7 7 7 7',
+  check: 'M5 13l4 4L19 7',
+};
+
+export function icon(name) {
+  const svg = document.createElementNS(SVG, 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('class', 'icon');
+  svg.setAttribute('aria-hidden', 'true');
+  const path = document.createElementNS(SVG, 'path');
+  path.setAttribute('d', ICONS[name]);
+  svg.append(path);
+  return svg;
+}
+
+export function dateLabel(iso) {
+  const today = localDate();
+  if (iso === today) return 'Today';
+  if (iso === shiftDays(today, -1)) return 'Yesterday';
+  const opts = { weekday: 'short', month: 'short', day: 'numeric' };
+  if (iso.slice(0, 4) !== today.slice(0, 4)) opts.year = 'numeric';
+  return toDate(iso).toLocaleDateString(undefined, opts);
+}
+
+// Grows a textarea with its content where CSS field-sizing is missing.
+export function autoGrow(textarea) {
+  const fit = () => {
+    if (CSS.supports('field-sizing', 'content')) return;
+    textarea.style.height = 'auto';
+    textarea.style.height = `${textarea.scrollHeight + 2}px`;
+  };
+  textarea.addEventListener('input', fit);
+  requestAnimationFrame(fit);
+  return textarea;
+}
+
+let toastTimer;
+export function toast(message, action) {
+  const host = document.getElementById('toast');
+  host.replaceChildren(h('span', {}, message));
+  if (action) {
+    host.append(h('button', { type: 'button', class: 'link', onclick: () => { host.classList.remove('on'); action.run(); } }, action.label));
+  }
+  host.classList.add('on');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => host.classList.remove('on'), action ? 8000 : 3500);
+}
+
+// A date shown as a plain button that opens the native picker.
+export function dateField(value, onPick) {
+  const text = h('span', {}, dateLabel(value));
+  const input = h('input', {
+    type: 'date', class: 'date-native', value, max: localDate(), tabindex: '-1', 'aria-hidden': 'true',
+    onchange: () => {
+      if (!input.value || input.value > localDate()) input.value = localDate();
+      show(input.value);
+      onPick(input.value);
+    },
+  });
+  const button = h('button', {
+    type: 'button', class: 'date-button',
+    onclick: () => { try { input.showPicker(); } catch { input.focus(); input.click(); } },
+  }, icon('calendar'), text);
+  function show(iso) {
+    text.textContent = dateLabel(iso);
+    button.setAttribute('aria-label', `Date: ${dateLabel(iso)}. Change date`);
+  }
+  show(value);
+  const wrap = h('span', { class: 'date-field' }, button, input);
+  wrap.set = (iso) => { input.value = iso; show(iso); };
+  return wrap;
+}
+
+export function momentRow(m, { showDate = true, highlight } = {}) {
+  return h('li', {},
+    h('a', { class: 'row', href: `#/m/${m.id}` },
+      h('span', { class: 'row-meta' },
+        showDate && h('span', {}, dateLabel(m.date)),
+        m.feelingGroups.length > 0 && h('span', { class: 'dots', role: 'img', 'aria-label': m.feelings.join(', ') || 'feeling noted' },
+          m.feelingGroups.map((g) => h('i', { class: `dot ${g}` }))),
+        m.feelings.length > 0 && h('span', { class: 'row-feelings', 'aria-hidden': 'true' }, m.feelings.slice(0, 2).join(', ')),
+        m.pending && h('span', { class: 'tag warn' }, 'Waiting to sync')),
+      h('span', { class: 'row-text' }, highlight ? highlight(m.story) : m.story)));
+}
+
+// The people you want to watch for, kept on this device.
+export function loadNames(namespace) {
+  const saved = localStorage.getItem(`ml.${namespace}.names`);
+  if (saved === null) return namespace === 'demo' ? ['Maya', 'Theo'] : [];
+  return saved.split(',').map((s) => s.trim()).filter(Boolean);
+}
+
+export function saveNames(namespace, text) {
+  const names = [...new Set(text.split(',').map((s) => s.trim()).filter(Boolean))];
+  localStorage.setItem(`ml.${namespace}.names`, names.join(', '));
+  return names;
+}
