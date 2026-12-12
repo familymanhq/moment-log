@@ -199,7 +199,7 @@ input:focus-visible, textarea:focus-visible { outline: 2px solid var(--accent); 
 }
 .date-native { position: absolute; left: 0; bottom: 0; width: 1px; height: 1px; opacity: 0; pointer-events: none; border: 0; padding: 0; }
 .hint { font-size: 0.8125rem; line-height: 1.35; color: var(--muted); text-align: right; text-wrap: balance; }
-.capture .story-input { min-height: min(38dvh, 20rem); }
+.capture .story-input { min-height: min(38dvh, 20rem); margin-bottom: 0.25rem; } /* room for the focus outline above the save bar */
 
 .save-bar {
   position: sticky; bottom: calc(3.6rem + env(safe-area-inset-bottom)); z-index: 4;
