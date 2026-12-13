@@ -68,7 +68,12 @@ export function captureView(root, { store, namespace }) {
     draft = {};
     area.value = '';
     navigator.vibrate?.(12);
-    store.sync({ pull: false });
+    // One message, once we know whether it reached GitHub.
+    store.sync({ pull: false }).then(() => {
+      if (namespace === 'demo') toast('Saved in browser.');
+      else if (store.get(moment.id)?.pending) toast('Saved in browser. Not in GitHub yet.');
+      else toast('Saved in browser and GitHub.');
+    });
     location.hash = `#/reflect/${moment.id}`;
   }
 
