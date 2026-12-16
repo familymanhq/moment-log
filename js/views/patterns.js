@@ -1,8 +1,8 @@
-// Counting only. The goal at the top is the one in the PRD.
+// Counting only.
 
 import { localDate } from '../format.js';
 import { calendar, nameCounts, stats, trial } from '../insights.js';
-import { h, dateLabel, loadNames, shiftDays, toDate } from '../ui.js';
+import { h, dateLabel, loadNames, toDate } from '../ui.js';
 
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
@@ -64,23 +64,16 @@ export function patternsView(root, { store, namespace }) {
     const s = stats(moments, today);
     const t = trial(moments, today);
 
-    // The day 14 check from the PRD: 7 or more days with a moment by then.
-    const check = t.day >= 14 && !t.done && h('p', { class: `field-note${t.days14 < 7 ? ' warn' : ''}` },
-      `Day 14 check: ${t.days14} of 14 days. `,
-      t.days14 >= 7 ? 'On track.' : 'Fix the habit or the capture flow before adding features.');
-
     const goals = t.done
       ? [h('h2', { id: 'g-h' }, 'Last 30 days'),
         goal('Days with a moment', s.daysIn30, 20),
         h('p', { class: 'field-note' }, `First 30 days: ${t.days} of 30 days with a moment.`)]
       : [h('h2', { id: 'g-h' }, `First 30 days: day ${t.day}`),
-        goal('Days with a moment', t.days, 20),
-        t.day < 14 && h('p', { class: 'field-note' }, `Day 14 check: 7 days with a moment by ${dateLabel(shiftDays(t.start, 13))}.`)];
+        goal('Days with a moment', t.days, 20)];
 
     body.replaceChildren(
       h('section', { 'aria-labelledby': 'g-h' },
         goals,
-        check,
         h('p', { class: 'field-note' },
           `${plural(s.total, 'moment')} in all.${s.streak > 1 ? ` ${s.streak} days in a row.` : ''}`)),
       h('section', { 'aria-labelledby': 'c-h' }, h('h2', { id: 'c-h' }, 'Days'), heat(moments)),

@@ -33,7 +33,7 @@ export function momentFields(store, moment) {
     clearTimeout(syncTimer);
     if (!dirty) return;
     dirty = false;
-    store.sync({ pull: false });
+    store.sync();
   }
 
   const story = autoGrow(h('textarea', {

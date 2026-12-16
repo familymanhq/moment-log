@@ -96,7 +96,6 @@ export function trial(moments, today) {
     day,
     done: day > 30,
     days: daysIn(30),
-    days14: daysIn(14),
   };
 }
 

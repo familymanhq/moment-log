@@ -71,7 +71,7 @@ export function pastView(root, { store }, query) {
     const parts = [];
 
     if (!all.length) {
-      parts.push(h('p', { class: 'empty' }, 'Nothing saved yet. ', h('a', { href: '#/' }, 'Capture your first moment.')));
+      parts.push(h('p', { class: 'empty' }, 'Nothing saved on this device yet. ', h('a', { href: '#/' }, 'Capture your first moment.')));
     } else if (!found.length) {
       parts.push(h('p', { class: 'empty' }, filter.when && !filter.q.trim() && !filter.group ? 'Nothing from around then.' : 'No moments match.'));
     }

@@ -16,9 +16,9 @@ export function settingsView(root, { store, config, namespace, saveConfig }) {
   const drawStatus = () => {
     const waiting = store.pendingCount();
     const { state, message } = store.status;
-    status.textContent = state === 'syncing' ? 'Syncing'
+    status.textContent = state === 'syncing' ? 'Sending'
       : state === 'error' || state === 'offline' ? `${message} ${waiting ? `${waiting} waiting on this device.` : ''}`
-      : waiting ? `${waiting} waiting on this device.` : 'Everything is saved.';
+      : waiting ? `${waiting} waiting on this device.` : 'Everything is sent.';
     status.className = `field-note${state === 'error' ? ' error' : ''}`;
   };
 
@@ -26,7 +26,7 @@ export function settingsView(root, { store, config, namespace, saveConfig }) {
     const waiting = store.pendingCount();
     const warning = waiting
       ? `${waiting === 1 ? '1 moment has' : `${waiting} moments have`} not reached GitHub yet. They stay on this device. They send if you reconnect the same repo. Disconnect anyway?`
-      : 'Remove the key and the copy of your moments from this device? GitHub keeps them.';
+      : 'Remove the key and your moments from this device? The files stay on GitHub, but the app will not bring them back here.';
     if (!confirm(warning)) return;
     if (!waiting) {
       localStorage.removeItem(`ml.${namespace}.moments`);
@@ -42,26 +42,13 @@ export function settingsView(root, { store, config, namespace, saveConfig }) {
     h('h1', {}, 'Settings'),
 
     section('Storage',
-      h('p', {}, config.mode === 'github' ? [`Private repo `, h('b', {}, `${config.owner}/${config.repo}`)] : 'Sample mode. These moments are made up and stay in this browser.'),
+      h('p', {}, 'Private repo ', h('b', {}, `${config.owner}/${config.repo}`)),
+      h('p', {}, 'Sending goes one way, from this device to GitHub. Past and Patterns show only what was saved here. Deleting a moment here also deletes its file.'),
       status,
       h('div', { class: 'actions' },
-        config.mode === 'github'
-          ? [
-            h('button', { type: 'button', class: 'secondary', onclick: () => store.sync() }, 'Sync now'),
-            h('a', { class: 'secondary', href: '#/setup' }, 'Change key or repo'),
-            h('button', { type: 'button', class: 'link danger', onclick: disconnect }, 'Disconnect'),
-          ]
-          : [
-            h('a', { class: 'primary', href: '#/setup' }, 'Connect GitHub'),
-            h('button', {
-              type: 'button', class: 'link',
-              onclick: () => {
-                if (!confirm('Reset the sample moments? Anything typed in sample mode is cleared.')) return;
-                Object.keys(localStorage).filter((k) => k.startsWith('ml.demo.')).forEach((k) => localStorage.removeItem(k));
-                saveConfig(null);
-              },
-            }, 'Leave sample mode'),
-          ])),
+        h('button', { type: 'button', class: 'secondary', onclick: () => store.sync() }, 'Send now'),
+        h('a', { class: 'secondary', href: '#/setup' }, 'Change key or repo'),
+        h('button', { type: 'button', class: 'link danger', onclick: disconnect }, 'Disconnect'))),
 
     section('Names',
       h('p', { id: 'names-hint' }, 'The people you want to see in Patterns. Separate them with commas.'),

@@ -43,10 +43,12 @@ export function setupView(root, { config, saveConfig }) {
 
   const link = (href, text) => h('a', { href, target: '_blank', rel: 'noopener' }, text);
 
-  root.append(
+  root.append(...[
     h('header', { class: 'page-head' },
       h('h1', {}, config ? 'Change connection' : 'Moment Log'),
-      h('p', {}, 'Say what happened. It saves to your own private GitHub repo. You set this up once on each device.')),
+      h('p', {}, 'Say what happened. It saves on this device and sends a copy to your own private GitHub repo.'),
+      h('p', {}, 'Sending goes one way. Moments from GitHub or your other devices do not show here.'),
+      h('p', {}, 'You set this up once on each device.')),
     h('ol', { class: 'steps' },
       h('li', {}, link('https://github.com/new', 'Make a private repo'), ' for your moments. Skip this if you already have it.'),
       h('li', {}, link('https://github.com/settings/personal-access-tokens/new', 'Make a fine-grained key'),
@@ -57,9 +59,6 @@ export function setupView(root, { config, saveConfig }) {
       h('label', { class: 'field-label', for: 'token' }, 'Key'), token,
       h('p', { class: 'field-note' }, 'The key is stored on this device only.'),
       error, connect),
-    h('div', { class: 'alt' },
-      config
-        ? h('a', { href: '#/settings' }, 'Cancel')
-        : h('button', { type: 'button', class: 'secondary wide', onclick: () => saveConfig({ mode: 'demo' }) }, 'Look around with sample moments')),
-  );
+    config && h('div', { class: 'alt' }, h('a', { href: '#/settings' }, 'Cancel')),
+  ].filter(Boolean));
 }

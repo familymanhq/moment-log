@@ -1,5 +1,5 @@
 // The only file that knows about GitHub. Swap this to change where moments live.
-// A backend offers: check(), list(), read(file), write(path, text, sha), remove(path, sha).
+// A backend offers: check(), current(path), write(path, text, sha), remove(path, sha).
 
 const API = 'https://api.github.com';
 
@@ -25,7 +25,6 @@ export function fromBase64(b64) {
 export function createGitHubBackend({ owner, repo, token, fetchImpl }) {
   const doFetch = fetchImpl || ((...a) => fetch(...a));
   const base = `${API}/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}`;
-  let branch = null;
 
   async function call(url, { method = 'GET', body } = {}) {
     let res;
@@ -57,43 +56,14 @@ export function createGitHubBackend({ owner, repo, token, fetchImpl }) {
     throw new StorageError('other', `GitHub error ${res.status}. ${detail}`.trim());
   }
 
-  async function info() {
-    const data = await call(base);
-    branch = data.default_branch || 'main';
-    return data;
-  }
-
   const contentsUrl = (path) => `${base}/contents/${path.split('/').map(encodeURIComponent).join('/')}`;
 
   return {
     async check() {
-      const data = await info();
+      const data = await call(base);
       if (!data.private) {
         throw new StorageError('public', 'That repo is public. Your moments need a private one.');
       }
-    },
-
-    async list() {
-      if (!branch) await info();
-      let tree;
-      try {
-        tree = await call(`${base}/git/trees/${encodeURIComponent(branch)}?recursive=1`);
-      } catch (err) {
-        // A brand-new repo with no commits has no tree yet.
-        if (err.code === 'conflict' || err.code === 'missing') return { files: [], complete: true };
-        throw err;
-      }
-      return {
-        files: tree.tree
-          .filter((e) => e.type === 'blob' && e.path.startsWith('moments/') && e.path.endsWith('.md'))
-          .map((e) => ({ path: e.path, sha: e.sha })),
-        complete: !tree.truncated,
-      };
-    },
-
-    async read({ sha }) {
-      const blob = await call(`${base}/git/blobs/${sha}`);
-      return fromBase64(blob.content);
     },
 
     async current(path) {

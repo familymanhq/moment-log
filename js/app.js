@@ -1,6 +1,5 @@
 import { createStore } from './store.js';
 import { createGitHubBackend } from './storage/github.js';
-import { createDemoBackend } from './storage/demo.js';
 import { h, icon, toast } from './ui.js';
 import { captureView } from './views/capture.js';
 import { reflectView } from './views/reflect.js';
@@ -13,13 +12,14 @@ import { digView } from './views/dig.js';
 
 const CONFIG = 'ml.config';
 const readConfig = () => { try { return JSON.parse(localStorage.getItem(CONFIG)); } catch { return null; } };
-const config = readConfig();
-const namespace = config?.mode === 'github' ? `gh:${config.owner}/${config.repo}`.toLowerCase() : 'demo';
+const saved = readConfig();
+const config = saved?.mode === 'github' ? saved : null;
+const namespace = config ? `gh:${config.owner}/${config.repo}`.toLowerCase() : 'none';
 
 const store = config && createStore({
   kv: localStorage,
   namespace,
-  backend: config.mode === 'github' ? createGitHubBackend(config) : createDemoBackend({ kv: localStorage }),
+  backend: createGitHubBackend(config),
 });
 
 function saveConfig(next) {
@@ -72,9 +72,6 @@ function render() {
 
 function drawStatus() {
   if (!config) return statusEl.replaceChildren();
-  if (config.mode === 'demo') {
-    return statusEl.replaceChildren(h('a', { class: 'pill', href: '#/setup' }, 'Sample mode. Connect GitHub'));
-  }
   const waiting = store.pendingCount();
   const { state, message } = store.status;
   const count = waiting ? `${waiting} not in GitHub yet` : '';
@@ -91,7 +88,7 @@ if (store) {
   let lastError = '';
   store.subscribe((e) => {
     drawStatus();
-    if (e.conflict) toast('That moment was also edited elsewhere. Both versions were kept.');
+    if (e.conflict) toast('That moment was also changed on GitHub. Both versions were kept.');
     if (e.status && store.status.state === 'error' && store.status.message !== lastError) {
       lastError = store.status.message;
       toast(lastError);
@@ -102,9 +99,9 @@ if (store) {
   window.addEventListener('online', () => store.sync());
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') store.sync();
-    else if (store.pendingCount()) store.sync({ pull: false });
+    else if (store.pendingCount()) store.sync();
   });
-  setInterval(() => { if (store.pendingCount() && document.visibilityState === 'visible') store.sync({ pull: false }); }, 30_000);
+  setInterval(() => { if (store.pendingCount() && document.visibilityState === 'visible') store.sync(); }, 30_000);
   window.addEventListener('storage', drawStatus);
 }
 

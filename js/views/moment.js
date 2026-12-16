@@ -77,7 +77,7 @@ function readMode(root, ctx, id) {
           onclick: () => {
             if (!confirm('Delete this moment? Its file is removed from GitHub. Older versions stay in the repo history.')) return;
             store.remove(id);
-            store.sync({ pull: false });
+            store.sync();
             location.hash = '#/past';
           },
         }, 'Delete')),
@@ -110,7 +110,7 @@ function storyMode(root, { store }, id) {
   const state = h('span', { class: 'save-state', role: 'status' }, '');
   const flush = () => {
     clearTimeout(timer);
-    if (dirty) { dirty = false; store.sync({ pull: false }); }
+    if (dirty) { dirty = false; store.sync(); }
   };
 
   const fields = NOTE_FIELDS.map((f) => {

@@ -113,8 +113,7 @@ export function momentRow(m, { showDate = true, highlight } = {}) {
 // The people you want to watch for, kept on this device.
 export function loadNames(namespace) {
   const saved = localStorage.getItem(`ml.${namespace}.names`);
-  if (saved === null) return namespace === 'demo' ? ['Maya', 'Theo'] : [];
-  return saved.split(',').map((s) => s.trim()).filter(Boolean);
+  return (saved || '').split(',').map((s) => s.trim()).filter(Boolean);
 }
 
 export function saveNames(namespace, text) {
