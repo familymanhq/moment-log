@@ -10,9 +10,9 @@ export function landing(steps) {
   };
   const heading = (id, text) => h('h2', { id, tabindex: '-1' }, text);
 
-  const why = h('section', { class: 'band', 'aria-labelledby': 'why-h' },
+  const why = h('section', { class: 'band grey', 'aria-labelledby': 'why-h' },
     h('div', { class: 'col narrow' }, heading('why-h', 'Remember your moments'), benefits()));
-  const setUp = h('section', { class: 'band', 'aria-labelledby': 'setup-h' },
+  const setUp = h('section', { class: 'band grey', 'aria-labelledby': 'setup-h' },
     h('div', { class: 'col narrow' },
       heading('setup-h', 'Set it up'),
       h('p', {}, 'A few minutes and a free GitHub account. Once on each device.'),
@@ -30,10 +30,6 @@ export function landing(steps) {
         h('p', {}, 'Catch the moment while you still remember it.'),
         h('div', { class: 'actions' },
           h('button', { type: 'button', class: 'primary', onclick: jump(setUp) }, 'Start your log')))),
-
-    h('section', { class: 'band grey' },
-      h('div', { class: 'col narrow' },
-        h('p', { class: 'big' }, 'If you had to tell one story from today,', h('br'), 'what would it be?'))),
 
     why,
 

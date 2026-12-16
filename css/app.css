@@ -355,7 +355,6 @@ body:has(.landing) main { padding: 0; gap: 0; }
 .hero .primary { border-radius: 999px; padding: 0 2rem; font-size: 1.0625rem; }
 
 .band.grey { background: color-mix(in oklab, var(--ink) 9%, var(--bg)); }
-.big { font-family: var(--story); font-style: italic; font-size: clamp(0.875rem, 4.6vw, 1.75rem); line-height: 1.25; text-wrap: balance; }
 .band.rule { border-block: 1px solid var(--line); }
 
 /* ---------- past ---------- */

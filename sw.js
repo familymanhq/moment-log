@@ -1,6 +1,6 @@
 // Caches the app itself so it opens with no signal. Moments are never cached here.
 // Bump VERSION on every deploy (deploy.ps1 does it).
-const VERSION = 'ml-20261216132422';
+const VERSION = 'ml-20261216134127';
 const FILES = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css',
   'js/app.js', 'js/about.js', 'js/ui.js', 'js/format.js', 'js/feelings.js', 'js/store.js', 'js/insights.js', 'js/export.js',
