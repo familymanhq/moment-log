@@ -44,7 +44,7 @@ export function momentFields(store, moment) {
       if (!empty) change({ story: story.value });
     },
   }));
-  const warning = h('p', { class: 'field-note warn', hidden: true }, 'An empty story is not saved. The last version is still there.');
+  const warning = h('p', { class: 'field-note warn', hidden: true }, 'Empty stories are not saved. Your last version is safe.');
 
   const picker = feelingPicker({ groups: moment.feelingGroups, words: moment.feelings }, change);
 

@@ -45,6 +45,7 @@ const ROUTES = {
 const TABS = [
   ['', 'Capture', 'pen'],
   ['past', 'Past', 'list'],
+  ['dig', 'Dig', 'search'],
 ];
 
 const main = document.getElementById('main');
@@ -87,13 +88,16 @@ if (store) {
   let lastError = '';
   store.subscribe((e) => {
     drawStatus();
-    if (e.conflict) toast('That moment was also changed on GitHub. Both versions were kept.');
+    if (e.kept) toast('Not deleted. It changed on another device.');
+    if (e.conflict) toast('Changed on GitHub too. You have both versions.');
     if (e.status && store.status.state === 'error' && store.status.message !== lastError) {
       lastError = store.status.message;
       toast(lastError);
     }
   });
 
+  // Ask the browser not to clear this data when it runs short of space.
+  navigator.storage?.persist?.();
   store.sync();
   window.addEventListener('online', () => store.sync());
   document.addEventListener('visibilitychange', () => {

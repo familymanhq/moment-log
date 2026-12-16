@@ -75,7 +75,7 @@ export function createGitHubBackend({ owner, repo, token, fetchImpl }) {
         if (err.code === 'conflict') return [];
         throw err;
       }
-      if (tree.truncated) throw new StorageError('other', 'GitHub cut the file list short. Not everything could be listed.');
+      if (tree.truncated) throw new StorageError('other', 'GitHub could not list all your files.');
       return tree.tree
         .filter((e) => e.type === 'blob' && e.path.startsWith('moments/') && e.path.endsWith('.md'))
         .map((e) => ({ path: e.path, sha: e.sha }));

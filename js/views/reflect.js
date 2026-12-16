@@ -10,11 +10,11 @@ export function reflectView(root, { store }, id) {
   root.append(
     h('header', { class: 'saved-head' },
       h('h1', {}, h('span', { class: 'saved-mark' }, icon('check')), 'Saved'),
-      h('p', {}, `${dateLabel(moment.date)}. Both questions below are optional.`)),
+      h('p', {}, `${moment.memory || dateLabel(moment.date)}. Both questions below are optional.`)),
     h('div', { class: 'reflect' }, fields.nodes),
     h('div', { class: 'save-bar' },
       fields.state,
-      h('a', { class: 'primary', href: '#/' }, 'Done')),
+      h('a', { class: 'primary', href: moment.memory ? '#/dig' : '#/' }, 'Done')),
   );
 
   return () => fields.close();

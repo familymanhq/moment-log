@@ -53,10 +53,12 @@ export function idFromPath(path) {
   return m ? m[1] : null;
 }
 
-export function newMoment({ story, date, now = new Date(), rand } = {}) {
+// An empty date means a memory with no known date. Leaving date out means today.
+export function newMoment({ story, date, memory = '', now = new Date(), rand } = {}) {
   return {
     id: makeId(now, rand),
-    date: date || localDate(now),
+    date: date ?? localDate(now),
+    memory,
     created: localTimestamp(now),
     feelingGroups: [],
     feelings: [],
@@ -75,11 +77,12 @@ const unescapeHeadings = (text) =>
 
 export function serialize(m) {
   const front = [
-    `date: ${m.date}`,
+    `date: ${m.date || 'unknown'}`,
     `created: ${m.created}`,
     `feeling_groups: [${m.feelingGroups.join(', ')}]`,
     `feelings: [${m.feelings.join(', ')}]`,
   ];
+  if (m.memory) front.push(`memory: ${m.memory}`);
   if (m.told) front.push(`told: ${m.told}`);
   front.push(...(m.extra || []));
 
@@ -104,7 +107,7 @@ export function parse(text, id) {
   const src = String(text).replace(/^﻿/, '').replace(/\r\n?/g, '\n');
   const m = {
     id, date: id.slice(0, 10), created: '', feelingGroups: [], feelings: [],
-    story: '', remindsOf: '', notes: {}, told: '', extra: [],
+    story: '', remindsOf: '', notes: {}, told: '', memory: '', extra: [],
   };
   let body = src;
   const fm = /^---\n([\s\S]*?)\n---(?:\n|$)/.exec(src);
@@ -115,6 +118,8 @@ export function parse(text, id) {
       const key = kv?.[1];
       const value = kv?.[2].trim();
       if (key === 'date' && /^\d{4}-\d{2}-\d{2}$/.test(value)) m.date = value;
+      else if (key === 'date' && value === 'unknown') m.date = '';
+      else if (key === 'memory') m.memory = value;
       else if (key === 'created') m.created = value;
       else if (key === 'feeling_groups') m.feelingGroups = list(value);
       else if (key === 'feelings') m.feelings = list(value);

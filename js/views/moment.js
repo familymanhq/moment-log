@@ -9,7 +9,7 @@ import { momentFields } from './editor.js';
 const backLink = (href, label) => h('a', { class: 'link', href }, icon('back'), label);
 
 function asText(m) {
-  const parts = [`${m.date}`, m.story];
+  const parts = [m.date || 'Memory', m.story];
   if (m.remindsOf) parts.push(`Reminds me of: ${m.remindsOf}`);
   for (const f of NOTE_FIELDS) if (m.notes[f.key]) parts.push(`${f.label}: ${m.notes[f.key]}`);
   return parts.join('\n\n');
@@ -34,6 +34,28 @@ function readMode(root, ctx, id) {
   const { store } = ctx;
   const body = h('div', { class: 'moment' });
 
+  // Deleting is permanent, so ask first.
+  function askDelete() {
+    const close = () => { dialog.close(); dialog.remove(); };
+    const dialog = h('dialog', { class: 'erase', 'aria-labelledby': 'delete-h', oncancel: () => dialog.remove() },
+      h('div', { class: 'stack' },
+        h('h2', { id: 'delete-h' }, 'Delete for good?'),
+        h('p', {}, 'This removes it from this device and GitHub. You cannot undo this.'),
+        h('p', { class: 'field-note' }, 'Other devices keep their copies. GitHub keeps old versions.'),
+        h('button', {
+          type: 'button', class: 'danger-button wide',
+          onclick: () => {
+            close();
+            store.remove(id);
+            store.sync();
+            location.hash = '#/past';
+          },
+        }, 'Delete for good'),
+        h('button', { type: 'button', class: 'secondary wide', onclick: close }, 'Cancel')));
+    root.append(dialog);
+    dialog.showModal();
+  }
+
   function draw() {
     const m = store.get(id);
     if (!m) { body.replaceChildren(h('p', { class: 'empty' }, 'This moment is gone.'), backLink('#/past', 'All moments')); return; }
@@ -49,7 +71,9 @@ function readMode(root, ctx, id) {
         backLink('#/past', 'All moments'),
         h('a', { class: 'link', href: `#/m/${id}/edit` }, 'Edit')),
       h('header', {},
-        h('h1', {}, dateLabel(m.date)),
+        m.memory && h('span', { class: 'tag' }, 'Memory'),
+        h('h1', {}, m.date ? dateLabel(m.date) : m.memory || 'No date'),
+        m.memory && m.date && h('p', { class: 'field-note' }, m.memory),
         m.pending && h('p', { class: 'tag warn' }, 'Waiting to sync')),
       h('p', { class: 'prose' }, m.story),
       feelings.length > 0 && h('div', { class: 'chips', role: 'group', 'aria-label': 'Feelings' }, feelings),
@@ -72,15 +96,7 @@ function readMode(root, ctx, id) {
           type: 'button', class: 'link subtle',
           onclick: () => navigator.clipboard.writeText(asText(m)).then(() => toast('Copied'), () => toast('Could not copy')),
         }, 'Copy text'),
-        h('button', {
-          type: 'button', class: 'link subtle danger',
-          onclick: () => {
-            if (!confirm('Delete this moment? Its file is removed from GitHub. Copies on your other devices stay until you delete them there. Older versions stay in the repo history.')) return;
-            store.remove(id);
-            store.sync();
-            location.hash = '#/past';
-          },
-        }, 'Delete')),
+        h('button', { type: 'button', class: 'link subtle danger', onclick: askDelete }, 'Delete')),
     ].filter(Boolean));
   }
 
@@ -92,7 +108,7 @@ function readMode(root, ctx, id) {
 function editMode(root, { store }, id) {
   const moment = store.get(id);
   const fields = momentFields(store, moment);
-  const date = dateField(moment.date, (iso) => fields.change({ date: iso }));
+  const date = dateField(moment.date, (iso) => fields.change({ date: iso }), { optional: !!moment.memory });
   root.append(
     h('div', { class: 'moment-top' }, backLink(`#/m/${id}`, 'Back'), date),
     h('h1', { class: 'sr-only' }, 'Edit moment'),

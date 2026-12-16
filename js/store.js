@@ -57,8 +57,8 @@ export function createStore({ kv, backend, namespace, now = () => Date.now() }) 
     return rec && !rec.deleted ? view(rec) : null;
   }
 
-  function add({ story, date }) {
-    const moment = newMoment({ story, date, now: new Date(now()) });
+  function add({ story, date, memory }) {
+    const moment = newMoment({ story, date, memory, now: new Date(now()) });
     mutate((r) => {
       r[moment.id] = { id: moment.id, text: serialize(moment), sha: null, pending: true };
     });
@@ -87,17 +87,29 @@ export function createStore({ kv, backend, namespace, now = () => Date.now() }) 
     mutate((records) => {
       const rec = records[id];
       if (!rec) return;
-      if (!rec.sha && !rec.lastSent) delete records[id];
+      if (!rec.sha && !sentBy(rec).length) delete records[id];
       else Object.assign(rec, { deleted: true, pending: true });
     });
     emit({ id });
   }
+
+  // Everything this device has tried to send for a moment. A reply can get lost after GitHub saved it.
+  const sentBy = (rec) => rec.sent || (rec.lastSent ? [rec.lastSent] : []);
+
+  // True only when GitHub holds a version this device has seen, so replacing it loses nothing.
+  const seen = (rec, remote) => remote.sha === rec.sha || sentBy(rec).includes(remote.text);
 
   const pendingCount = () => Object.values(load()).filter((r) => r.pending).length;
 
   async function pushDelete(rec) {
     const path = pathFor(rec.id);
     const remote = await backend.current(path);
+    // Changed somewhere else since this device saw it: keep it rather than delete words nobody here read.
+    if (remote && !seen(rec, remote) && remote.text !== rec.text) {
+      mutate((r) => { r[rec.id] = { id: rec.id, text: remote.text, sha: remote.sha, pending: false }; });
+      emit({ kept: rec.id });
+      return;
+    }
     if (remote) await backend.remove(path, remote.sha);
     mutate((r) => { delete r[rec.id]; });
   }
@@ -106,7 +118,10 @@ export function createStore({ kv, backend, namespace, now = () => Date.now() }) 
     if (rec.deleted) return pushDelete(rec);
     const path = pathFor(rec.id);
     const text = rec.text;
-    mutate((r) => { if (r[rec.id]) r[rec.id].lastSent = text; });
+    mutate((r) => {
+      const cur = r[rec.id];
+      if (cur) cur.sent = [...sentBy(cur).filter((t) => t !== text), text].slice(-10);
+    });
 
     let sha;
     try {
@@ -116,8 +131,8 @@ export function createStore({ kv, backend, namespace, now = () => Date.now() }) 
       const remote = await backend.current(path);
       if (!remote) ({ sha } = await backend.write(path, text, null));
       else if (remote.text === text) sha = remote.sha; // earlier attempt landed
-      // Safe to overwrite: our own file, or the file is unchanged and GitHub was just busy.
-      else if (!rec.sha || remote.sha === rec.sha || remote.text === rec.lastSent) {
+      // Safe to overwrite: our own earlier send, or the file is unchanged and GitHub was just busy.
+      else if (seen(rec, remote)) {
         ({ sha } = await backend.write(path, text, remote.sha));
       }
       else return keepBoth(rec.id, remote);
@@ -127,7 +142,6 @@ export function createStore({ kv, backend, namespace, now = () => Date.now() }) 
       const cur = r[rec.id];
       if (!cur) return;
       cur.sha = sha;
-      cur.lastSent = text;
       cur.syncedAt = now();
       cur.pending = cur.deleted || cur.text !== text; // edited while we were sending
       if (cur.pending) again = true;
@@ -164,6 +178,8 @@ export function createStore({ kv, backend, namespace, now = () => Date.now() }) 
       mutate((r) => {
         batch.forEach((f, n) => {
           if (r[f.id]?.pending) return; // changed here while we were reading
+          // Words on this device are never replaced by an empty file.
+          if (r[f.id] && !parse(texts[n], f.id).story && parse(r[f.id].text, f.id).story) return;
           if (!r[f.id]) result.added++;
           else if (r[f.id].text !== texts[n]) result.updated++;
           r[f.id] = { id: f.id, text: texts[n], sha: f.sha, pending: false };
@@ -210,8 +226,38 @@ export function createStore({ kv, backend, namespace, now = () => Date.now() }) 
     return running;
   }
 
+  // Removes every moment from GitHub and then from this device. Nothing here is touched until
+  // GitHub has confirmed every file is gone, so a failure can simply be tried again.
+  async function runErase() {
+    let deleted = 0;
+    try {
+      for (const file of await backend.list()) {
+        try { await backend.remove(file.path, file.sha); }
+        catch (err) {
+          if (err.code !== 'conflict') throw err;
+          const fresh = await backend.current(file.path);
+          if (fresh) await backend.remove(file.path, fresh.sha);
+        }
+        deleted++;
+      }
+      mutate((r) => { for (const id of Object.keys(r)) delete r[id]; });
+      setStatus('idle');
+      return { ok: true, deleted };
+    } catch (err) {
+      return { ok: false, deleted, message: err.message };
+    }
+  }
+
+  // Takes the same turn as a send, so nothing gets re-sent halfway through.
+  function eraseAll() {
+    if (running) return running.then(eraseAll);
+    const erasing = runErase();
+    running = erasing.then(() => {}).finally(() => { running = null; });
+    return erasing;
+  }
+
   return {
-    all, get, add, update, remove, sync, pendingCount,
+    all, get, add, update, remove, sync, eraseAll, pendingCount,
     get status() { return status; },
     subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn); },
   };

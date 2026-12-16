@@ -25,6 +25,7 @@ const ICONS = {
   list: 'M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01',
   calendar: 'M5 5h14v15H5zM5 10h14M9 3v4m6-4v4',
   back: 'M15 5l-7 7 7 7',
+  search: 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14Zm5-2 4 4',
   check: 'M5 13l4 4L19 7',
 };
 
@@ -40,6 +41,7 @@ export function icon(name) {
 }
 
 export function dateLabel(iso) {
+  if (!iso) return 'No date';
   const today = localDate();
   if (iso === today) return 'Today';
   if (iso === shiftDays(today, -1)) return 'Yesterday';
@@ -98,12 +100,12 @@ export function syncButton(store) {
 }
 
 // A date shown as a plain button that opens the native picker.
-export function dateField(value, onPick) {
+export function dateField(value, onPick, { optional = false } = {}) {
   const text = h('span', {}, dateLabel(value));
   const input = h('input', {
     type: 'date', class: 'date-native', value, max: localDate(), tabindex: '-1', 'aria-hidden': 'true',
     onchange: () => {
-      if (!input.value || input.value > localDate()) input.value = localDate();
+      if ((!input.value && !optional) || input.value > localDate()) input.value = localDate();
       show(input.value);
       onPick(input.value);
     },
@@ -113,8 +115,8 @@ export function dateField(value, onPick) {
     onclick: () => { try { input.showPicker(); } catch { input.focus(); input.click(); } },
   }, icon('calendar'), text);
   function show(iso) {
-    text.textContent = dateLabel(iso);
-    button.setAttribute('aria-label', `Date: ${dateLabel(iso)}. Change date`);
+    text.textContent = iso ? dateLabel(iso) : 'Add a date';
+    button.setAttribute('aria-label', iso ? `Date: ${dateLabel(iso)}. Change date` : 'Add a date');
   }
   show(value);
   const wrap = h('span', { class: 'date-field' }, button, input);
@@ -126,7 +128,9 @@ export function momentRow(m, { showDate = true, highlight } = {}) {
   return h('li', {},
     h('a', { class: 'row', href: `#/m/${m.id}` },
       h('span', { class: 'row-meta' },
-        showDate && h('span', {}, dateLabel(m.date)),
+        m.memory && h('span', { class: 'tag' }, 'Memory'),
+        showDate && m.date && h('span', {}, dateLabel(m.date)),
+        m.memory && h('span', {}, m.memory),
         m.feelingGroups.length > 0 && h('span', { class: 'dots', role: 'img', 'aria-label': m.feelings.join(', ') || 'feeling noted' },
           m.feelingGroups.map((g) => h('i', { class: `dot ${g}` }))),
         m.feelings.length > 0 && h('span', { class: 'row-feelings', 'aria-hidden': 'true' }, m.feelings.slice(0, 2).join(', ')),

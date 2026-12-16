@@ -1,49 +1,115 @@
-// "First, Last, Best, Worst": pick a thing, remember four moments about it.
+// "First, Last, Best, Worst": pick a thing from your life, then write that memory.
+// Memories are written here, not on the capture screen, and have no date unless you add one.
 
-import { h, icon } from '../ui.js';
+import { h, autoGrow, dateField, icon, toast } from '../ui.js';
 
-const THINGS = ['pet', 'kiss', 'car', 'job', 'teacher', 'trip', 'fight', 'gift', 'house', 'injury',
-  'concert', 'meal', 'boss', 'neighbor', 'birthday', 'game', 'move', 'phone call'];
+export const THINGS = [
+  'pet', 'car', 'bike', 'job', 'boss', 'paycheck', 'interview', 'teacher', 'school day', 'camp',
+  'house', 'bedroom', 'roommate', 'neighbor', 'move', 'friend', 'date', 'kiss', 'fight', 'phone call',
+  'trip', 'road trip', 'flight', 'birthday', 'holiday', 'gift', 'meal', 'time cooking', 'family dinner', 'wedding',
+  'concert', 'performance', 'game', 'team', 'swim', 'snow day', 'haircut', 'phone', 'big purchase', 'hospital visit',
+  'kitchen', 'backyard', 'couch', 'bed', 'chair', 'desk', 'window', 'front door', 'garage', 'porch',
+  'shoes', 'jacket', 'hat', 'uniform', 'outfit', 'backpack', 'wallet', 'watch', 'key', 'glasses',
+  'book', 'movie', 'song', 'album', 'TV show', 'video game', 'board game', 'toy', 'stuffed animal', 'photo',
+  'letter', 'email', 'text message', 'apology', 'compliment', 'promise', 'secret', 'surprise', 'goodbye', 'joke',
+  'classroom', 'test', 'class', 'field trip', 'library visit', 'coworker', 'meeting', 'presentation', 'project', 'day off',
+  'park', 'beach', 'hike', 'drive', 'train ride', 'bus ride', 'hotel', 'restaurant', 'dessert', 'storm',
+];
 const KINDS = ['First', 'Last', 'Best', 'Worst'];
 
-export function digView(root, { namespace }) {
-  let thing = THINGS[Math.floor(Math.random() * THINGS.length)];
-  const list = h('div', { class: 'dig-list' });
-  const custom = h('input', {
-    type: 'text', id: 'thing', value: thing, autocomplete: 'off', autocapitalize: 'off',
-    oninput: () => { thing = custom.value.trim(); draw(); },
-  });
+// Three at a time, never one of the three just shown.
+export function pickThree(previous = [], rand = Math.random) {
+  const pool = THINGS.filter((t) => !previous.includes(t));
+  return Array.from({ length: 3 }, () => pool.splice(Math.floor(rand() * pool.length), 1)[0]);
+}
 
-  function start(kind) {
-    const key = `ml.${namespace}.draft`;
-    let draft = {};
-    try { draft = JSON.parse(localStorage.getItem(key)) || {}; } catch { /* none */ }
-    const lead = `${kind} ${thing}: `;
-    localStorage.setItem(key, JSON.stringify({ ...draft, story: draft.story ? `${draft.story}\n\n${lead}` : lead }));
-    location.hash = '#/';
+// Stands for whatever the person picked by looking around. They name it in the memory itself.
+const SEEN = 'thing';
+
+// Kept while the app is open, so Back shows the same three.
+let choices = null;
+
+const back = (href, label) => h('a', { class: 'link', href }, icon('back'), label);
+const thingHref = (thing) => `#/dig/${encodeURIComponent(thing)}`;
+
+function chooseThing(root) {
+  choices ||= pickThree();
+  const list = h('div', { class: 'dig-list' });
+  const draw = () => list.replaceChildren(...choices.map((t) =>
+    h('a', { class: 'secondary wide', href: thingHref(t) }, t[0].toUpperCase() + t.slice(1))));
+  root.append(
+    h('header', { class: 'page-head' },
+      h('h1', {}, 'Dig (experimental)'),
+      h('p', {}, 'Pick something. Recall the first, last, best or worst.')),
+    h('div', {}, list,
+      h('button', { type: 'button', class: 'link', onclick: () => { choices = pickThree(choices); draw(); } }, 'Show 3 others')),
+    h('div', {},
+      h('p', { class: 'field-note' }, 'Or look around you and choose one thing.'),
+      h('a', { class: 'link', href: thingHref(SEEN) }, 'I picked one')),
+  );
+  draw();
+}
+
+function chooseKind(root, thing) {
+  root.append(
+    h('div', { class: 'moment-top' }, back('#/dig', 'Back')),
+    h('header', { class: 'page-head' }, h('h1', {}, `Your ${thing}`), h('p', {}, thing === SEEN
+      ? 'Keep it in view. Which one do you remember?'
+      : 'Which one do you remember?')),
+    h('div', { class: 'dig-list' }, KINDS.map((kind) =>
+      h('a', { class: 'secondary wide', href: `${thingHref(thing)}/${kind}` }, `${kind} ${thing}`))),
+  );
+}
+
+function write(root, { store, namespace }, thing, kind) {
+  const prompt = `${kind} ${thing}`;
+  const KEY = `ml.${namespace}.memory`; // drafts, one per prompt
+  const drafts = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } };
+  const draft = drafts()[prompt] || {};
+  let when = draft.date || '';
+
+  function keep() {
+    const all = drafts();
+    if (area.value.trim()) all[prompt] = { story: area.value, date: when };
+    else delete all[prompt];
+    localStorage.setItem(KEY, JSON.stringify(all));
   }
 
-  function draw() {
-    list.replaceChildren(...KINDS.map((kind) =>
-      h('button', { type: 'button', class: 'secondary wide', disabled: !thing, onclick: () => start(kind) }, `${kind} ${thing}`)));
+  const save = h('button', { type: 'submit', class: 'primary' }, 'Save memory');
+  const area = autoGrow(h('textarea', {
+    id: 'memory', class: 'story-input', rows: '6', value: draft.story || '',
+    placeholder: thing === SEEN ? 'What is it, and what do you remember?' : 'What do you remember?', autocapitalize: 'sentences', spellcheck: 'true',
+    oninput: () => { keep(); save.disabled = !area.value.trim(); },
+  }));
+  save.disabled = !area.value.trim();
+
+  function submit() {
+    const story = area.value.trim();
+    if (!story) return;
+    let moment;
+    try { moment = store.add({ story, date: when, memory: prompt }); }
+    catch { toast('This device is out of storage. Your words are still in the box.'); return; }
+    area.value = '';
+    keep();
+    store.sync().then(() => toast(store.get(moment.id)?.pending ? 'Saved in browser. Not in GitHub yet.' : 'Saved in browser and GitHub.'));
+    location.hash = `#/reflect/${moment.id}`;
   }
 
   root.append(
-    h('div', { class: 'moment-top' }, h('a', { class: 'link', href: '#/settings' }, icon('back'), 'Back')),
-    h('header', { class: 'page-head' },
-      h('h1', {}, 'Dig for old moments'),
-      h('p', {}, 'Pick a thing. Recall the first, last, best and worst. Set the date on the capture screen if you know it.')),
-    h('div', {}, h('label', { class: 'field-label', for: 'thing' }, 'Thing'), custom,
-      h('button', {
-        type: 'button', class: 'link',
-        onclick: () => {
-          const others = THINGS.filter((t) => t !== thing);
-          thing = others[Math.floor(Math.random() * others.length)];
-          custom.value = thing;
-          draw();
-        },
-      }, 'Another one')),
-    list,
+    h('div', { class: 'moment-top' }, back(thingHref(thing), 'Back')),
+    h('header', {}, h('span', { class: 'tag' }, 'Memory'), h('h1', {}, prompt)),
+    h('form', { class: 'capture', onsubmit: (e) => { e.preventDefault(); submit(); } },
+      h('div', { class: 'capture-top' },
+        dateField(when, (iso) => { when = iso; keep(); }, { optional: true }),
+        h('span', { class: 'hint' }, 'Blank is fine.')),
+      h('label', { class: 'sr-only', for: 'memory' }, prompt),
+      area,
+      h('div', { class: 'save-bar' }, save)),
   );
-  draw();
+}
+
+export function digView(root, ctx, thing, kind) {
+  if (!thing) chooseThing(root);
+  else if (!KINDS.includes(kind)) chooseKind(root, thing);
+  else write(root, ctx, thing, kind);
 }

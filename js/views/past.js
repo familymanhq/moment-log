@@ -21,7 +21,7 @@ export function matches(m, { q, group, when }, today = localDate()) {
     const [from, to] = WHEN.find((w) => w.key === when).range(today);
     if (m.date < from || m.date > to) return false;
   }
-  const text = [m.story, m.remindsOf, m.feelings.join(' '), ...NOTE_FIELDS.map((f) => m.notes[f.key] || '')]
+  const text = [m.story, m.remindsOf, m.memory || '', m.feelings.join(' '), ...NOTE_FIELDS.map((f) => m.notes[f.key] || '')]
     .join(' ').toLowerCase();
   return q.toLowerCase().split(/\s+/).filter(Boolean).every((term) => text.includes(term));
 }
@@ -87,7 +87,7 @@ export function pastView(root, { store }, query) {
     const hl = highlighter(filter.q);
     for (const [key, items] of months) {
       parts.push(h('section', {},
-        h('h2', { class: 'month' }, toDate(`${key}-01`).toLocaleDateString(undefined, { month: 'long', year: 'numeric' })),
+        h('h2', { class: 'month' }, key ? toDate(`${key}-01`).toLocaleDateString(undefined, { month: 'long', year: 'numeric' }) : 'Memories, no date'),
         h('ul', { class: 'rows' }, items.map((m) => momentRow(m, { highlight: hl })))));
     }
     results.replaceChildren(...parts);
