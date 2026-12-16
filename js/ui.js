@@ -23,7 +23,6 @@ const ICONS = {
   gear: 'M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Zm7.4-3.5-.1 1.2 2 1.6-2 3.4-2.4-1-2 1.2-.4 2.6h-5l-.4-2.6-2-1.2-2.4 1-2-3.4 2-1.6a8 8 0 0 1 0-2.4l-2-1.6 2-3.4 2.4 1 2-1.2.4-2.6h5l.4 2.6 2 1.2 2.4-1 2 3.4-2 1.6.1 1.2Z',
   pen: 'M4 20h4L19 9l-4-4L4 16v4Zm9-13 4 4',
   list: 'M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01',
-  bars: 'M5 20V11m7 9V4m7 16v-6',
   calendar: 'M5 5h14v15H5zM5 10h14M9 3v4m6-4v4',
   back: 'M15 5l-7 7 7 7',
   check: 'M5 13l4 4L19 7',
@@ -71,6 +70,31 @@ export function toast(message, action) {
   host.classList.add('on');
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => host.classList.remove('on'), action ? 8000 : 3500);
+}
+
+// Past has two views of the same moments.
+export function pastSwitch(current) {
+  return h('nav', { class: 'segmented', 'aria-label': 'Past views' },
+    [['past', 'Moments'], ['patterns', 'Patterns']].map(([key, label]) =>
+      h('a', { href: `#/${key}`, 'aria-current': key === current ? 'page' : false }, label)));
+}
+
+// Sends what is waiting, then brings in everything from GitHub.
+export function syncButton(store) {
+  const button = h('button', {
+    type: 'button', class: 'secondary',
+    onclick: async () => {
+      button.disabled = true;
+      button.textContent = 'Syncing';
+      const got = await store.sync({ pull: true });
+      button.disabled = false;
+      button.textContent = 'Sync with GitHub';
+      if (!got) toast(store.status.message || 'Could not sync.');
+      else if (got.added) toast(`Brought in ${got.added} ${got.added === 1 ? 'moment' : 'moments'}.`);
+      else toast(got.updated ? 'Updated from GitHub.' : 'Already up to date.');
+    },
+  }, 'Sync with GitHub');
+  return button;
 }
 
 // A date shown as a plain button that opens the native picker.

@@ -1,5 +1,5 @@
 // The only file that knows about GitHub. Swap this to change where moments live.
-// A backend offers: check(), current(path), write(path, text, sha), remove(path, sha).
+// A backend offers: check(), list(), read(file), current(path), write(path, text, sha), remove(path, sha).
 
 const API = 'https://api.github.com';
 
@@ -64,6 +64,26 @@ export function createGitHubBackend({ owner, repo, token, fetchImpl }) {
       if (!data.private) {
         throw new StorageError('public', 'That repo is public. Your moments need a private one.');
       }
+    },
+
+    async list() {
+      let tree;
+      try {
+        tree = await call(`${base}/git/trees/HEAD?recursive=1`);
+      } catch (err) {
+        // A brand-new repo with no commits has no tree yet. Anything else is a real error.
+        if (err.code === 'conflict') return [];
+        throw err;
+      }
+      if (tree.truncated) throw new StorageError('other', 'GitHub cut the file list short. Not everything could be listed.');
+      return tree.tree
+        .filter((e) => e.type === 'blob' && e.path.startsWith('moments/') && e.path.endsWith('.md'))
+        .map((e) => ({ path: e.path, sha: e.sha }));
+    },
+
+    async read({ sha }) {
+      const blob = await call(`${base}/git/blobs/${sha}`);
+      return fromBase64(blob.content);
     },
 
     async current(path) {

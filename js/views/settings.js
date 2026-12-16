@@ -1,6 +1,6 @@
 import { localDate } from '../format.js';
 import { allAsJson, allAsMarkdown, reminderIcs } from '../export.js';
-import { h, loadNames, saveNames, toast } from '../ui.js';
+import { h, loadNames, saveNames, syncButton, toast } from '../ui.js';
 
 function download(name, type, text) {
   const url = URL.createObjectURL(new Blob([text], { type }));
@@ -26,7 +26,7 @@ export function settingsView(root, { store, config, namespace, saveConfig }) {
     const waiting = store.pendingCount();
     const warning = waiting
       ? `${waiting === 1 ? '1 moment has' : `${waiting} moments have`} not reached GitHub yet. They stay on this device. They send if you reconnect the same repo. Disconnect anyway?`
-      : 'Remove the key and your moments from this device? The files stay on GitHub, but the app will not bring them back here.';
+      : 'Remove the key and your moments from this device? GitHub keeps them. Reconnect and sync to bring them back.';
     if (!confirm(warning)) return;
     if (!waiting) {
       localStorage.removeItem(`ml.${namespace}.moments`);
@@ -39,14 +39,15 @@ export function settingsView(root, { store, config, namespace, saveConfig }) {
   const section = (title, ...children) => h('section', { class: 'setting' }, h('h2', {}, title), children);
 
   root.append(...[
-    h('h1', {}, 'Settings'),
+    h('h1', {}, 'Profile'),
 
     section('Storage',
       h('p', {}, 'Private repo ', h('b', {}, `${config.owner}/${config.repo}`)),
-      h('p', {}, 'Sending goes one way, from this device to GitHub. Past and Patterns show only what was saved here. Deleting a moment here also deletes its file.'),
+      h('p', {}, 'New moments send to GitHub by themselves. Sync with GitHub brings in the ones from your other devices.'),
+      h('p', {}, h('b', {}, 'Deleting does not travel. '), 'Deleting a moment here removes it from this device and GitHub. Copies on your other devices stay until you delete them there too.'),
       status,
       h('div', { class: 'actions' },
-        h('button', { type: 'button', class: 'secondary', onclick: () => store.sync() }, 'Send now'),
+        syncButton(store),
         h('a', { class: 'secondary', href: '#/setup' }, 'Change key or repo'),
         h('button', { type: 'button', class: 'link danger', onclick: disconnect }, 'Disconnect'))),
 

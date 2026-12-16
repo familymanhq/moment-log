@@ -1,7 +1,7 @@
 import { GROUPS } from '../feelings.js';
 import { NOTE_FIELDS, localDate } from '../format.js';
 import { daysBefore, monthsBefore } from '../insights.js';
-import { h, momentRow, toDate } from '../ui.js';
+import { h, momentRow, pastSwitch, syncButton, toDate } from '../ui.js';
 
 // Remembered while the app is open, so Back returns you to the same results.
 const filter = { q: '', group: '', when: '' };
@@ -71,7 +71,7 @@ export function pastView(root, { store }, query) {
     const parts = [];
 
     if (!all.length) {
-      parts.push(h('p', { class: 'empty' }, 'Nothing saved on this device yet. ', h('a', { href: '#/' }, 'Capture your first moment.')));
+      parts.push(h('p', { class: 'empty' }, 'Nothing on this device yet. ', h('a', { href: '#/' }, 'Capture your first moment.')));
     } else if (!found.length) {
       parts.push(h('p', { class: 'empty' }, filter.when && !filter.q.trim() && !filter.group ? 'Nothing from around then.' : 'No moments match.'));
     }
@@ -103,9 +103,11 @@ export function pastView(root, { store }, query) {
           if (all.length) location.hash = `#/m/${all[Math.floor(Math.random() * all.length)].id}`;
         },
       }, 'Surprise me')),
+    pastSwitch('past'),
     h('div', { class: 'finder' },
       h('label', { class: 'sr-only', for: 'search' }, 'Search your moments'),
       search, when, filters),
+    h('div', { class: 'actions' }, syncButton(store)),
     results,
   );
   drawFilters();

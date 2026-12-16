@@ -75,7 +75,7 @@ function readMode(root, ctx, id) {
         h('button', {
           type: 'button', class: 'link subtle danger',
           onclick: () => {
-            if (!confirm('Delete this moment? Its file is removed from GitHub. Older versions stay in the repo history.')) return;
+            if (!confirm('Delete this moment? Its file is removed from GitHub. Copies on your other devices stay until you delete them there. Older versions stay in the repo history.')) return;
             store.remove(id);
             store.sync();
             location.hash = '#/past';

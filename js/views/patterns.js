@@ -2,7 +2,7 @@
 
 import { localDate } from '../format.js';
 import { calendar, nameCounts, stats, trial } from '../insights.js';
-import { h, dateLabel, loadNames, toDate } from '../ui.js';
+import { h, dateLabel, loadNames, pastSwitch, toDate } from '../ui.js';
 
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
@@ -40,7 +40,7 @@ function heat(moments) {
 
 function namesSection(moments, names, today) {
   if (!names.length) {
-    return h('p', { class: 'field-note' }, 'Add the people you want to watch for in ', h('a', { href: '#/settings' }, 'Settings'), '.');
+    return h('p', { class: 'field-note' }, 'Add the people you want to watch for in ', h('a', { href: '#/settings' }, 'Profile'), '.');
   }
   const counts = nameCounts(moments, names, today);
   return h('ul', { class: 'names' }, counts.map((c) =>
@@ -81,7 +81,7 @@ export function patternsView(root, { store, namespace }) {
     );
   }
 
-  root.append(h('h1', {}, 'Patterns'), body);
+  root.append(h('header', { class: 'past-head' }, h('h1', {}, 'Past')), pastSwitch('patterns'), body);
   draw();
   return store.subscribe((e) => { if (!e.status) draw(); });
 }

@@ -306,6 +306,13 @@ body[data-mode="story"] main { padding-bottom: 0; }
 
 /* ---------- past ---------- */
 
+.segmented { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 0.25rem; padding: 0.25rem; background: var(--sunken); border-radius: 12px; margin-bottom: -0.75rem; }
+.segmented a {
+  display: grid; place-items: center; min-height: 2.75rem; border-radius: 9px;
+  color: var(--muted); font-weight: 600; font-size: 0.9375rem; text-decoration: none;
+}
+.segmented a[aria-current="page"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 2px oklch(0.2 0.01 70 / 0.18); }
+
 .past-head, .moment-top { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
 .past-head { margin-bottom: -1rem; }
 .finder { display: flex; flex-direction: column; gap: 0.625rem; }

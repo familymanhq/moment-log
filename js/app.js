@@ -45,7 +45,6 @@ const ROUTES = {
 const TABS = [
   ['', 'Capture', 'pen'],
   ['past', 'Past', 'list'],
-  ['patterns', 'Patterns', 'bars'],
 ];
 
 const main = document.getElementById('main');
@@ -64,7 +63,7 @@ function render() {
   cleanup = ROUTES[route](main, ctx, value, mode) || null;
   document.body.dataset.mode = mode || '';
 
-  const tab = route === 'm' ? 'past' : route;
+  const tab = route === 'm' || route === 'patterns' ? 'past' : route;
   nav.replaceChildren(...TABS.map(([key, label, ico]) =>
     h('a', { href: `#/${key}`, 'aria-current': tab === key ? 'page' : false }, icon(ico), h('span', {}, label))));
   window.scrollTo(0, 0);

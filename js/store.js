@@ -1,9 +1,11 @@
 // Moments are written to this device first, then pushed to the backend.
-// One way only: nothing stored in the backend can remove or replace what is here,
-// except keeping both copies when a file we are sending was changed there.
+// Saving only sends. Bringing moments in happens when asked (sync({ pull: true })),
+// and it adds or updates. It never removes a moment from this device.
 // Nothing here knows which backend it is talking to.
 
-import { parse, serialize, pathFor, newMoment, makeId } from './format.js';
+import { parse, serialize, pathFor, idFromPath, newMoment, makeId } from './format.js';
+
+const SETTLE_MS = 60_000; // GitHub's file list can lag a write; don't trust it for this long.
 
 export function createStore({ kv, backend, namespace, now = () => Date.now() }) {
   const KEY = `ml.${namespace}.moments`;
@@ -126,6 +128,7 @@ export function createStore({ kv, backend, namespace, now = () => Date.now() }) 
       if (!cur) return;
       cur.sha = sha;
       cur.lastSent = text;
+      cur.syncedAt = now();
       cur.pending = cur.deleted || cur.text !== text; // edited while we were sending
       if (cur.pending) again = true;
     });
@@ -144,7 +147,34 @@ export function createStore({ kv, backend, namespace, now = () => Date.now() }) 
     emit({ conflict: id });
   }
 
-  async function runSync() {
+  async function pull() {
+    const result = { added: 0, updated: 0 };
+    const wanted = [];
+    for (const file of await backend.list()) {
+      const id = idFromPath(file.path);
+      if (!id) continue;
+      const rec = load()[id];
+      const settling = rec?.syncedAt && now() - rec.syncedAt < SETTLE_MS;
+      if (!rec || (!rec.pending && !settling && rec.sha !== file.sha)) wanted.push({ ...file, id });
+    }
+
+    for (let i = 0; i < wanted.length; i += 8) {
+      const batch = wanted.slice(i, i + 8);
+      const texts = await Promise.all(batch.map((f) => backend.read(f)));
+      mutate((r) => {
+        batch.forEach((f, n) => {
+          if (r[f.id]?.pending) return; // changed here while we were reading
+          if (!r[f.id]) result.added++;
+          else if (r[f.id].text !== texts[n]) result.updated++;
+          r[f.id] = { id: f.id, text: texts[n], sha: f.sha, pending: false };
+        });
+      });
+    }
+    if (result.added || result.updated) emit({ pulled: true });
+    return result;
+  }
+
+  async function runSync(wantPull) {
     setStatus('syncing');
     try {
       let rounds = 0;
@@ -161,19 +191,22 @@ export function createStore({ kv, backend, namespace, now = () => Date.now() }) 
           }
         }
       } while (again && ++rounds < 5);
+      const pulled = wantPull ? await pull() : null;
       if (stuck) throw stuck;
       setStatus('idle');
+      return pulled;
     } catch (err) {
       setStatus(err.code === 'offline' ? 'offline' : 'error', err.message);
     }
   }
 
-  function sync() {
+  // With pull, resolves to { added, updated } when it worked.
+  function sync({ pull: wantPull = false } = {}) {
     if (running) {
       again = true;
-      return running.then(() => (pendingCount() && status.state === 'idle' ? sync() : undefined));
+      return running.then(() => (wantPull || (pendingCount() && status.state === 'idle') ? sync({ pull: wantPull }) : undefined));
     }
-    running = runSync().finally(() => { running = null; });
+    running = runSync(wantPull).finally(() => { running = null; });
     return running;
   }
 
