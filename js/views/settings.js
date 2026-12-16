@@ -1,3 +1,4 @@
+import { benefits, inspiration } from '../about.js';
 import { localDate } from '../format.js';
 import { allAsJson, allAsMarkdown } from '../export.js';
 import { h, loadNames, saveNames, syncButton, toast } from '../ui.js';
@@ -131,6 +132,8 @@ export function settingsView(root, { store, config, namespace, saveConfig }) {
     h('div', { class: 'privacy' },
       storageFacts(`${config.owner}/${config.repo}`),
       status),
+
+    section('Remember your moments', benefits(), inspiration()),
 
     section('Names',
       h('p', { id: 'names-hint' }, 'People to track in Patterns. Separate with commas.'),

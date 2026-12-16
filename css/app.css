@@ -326,6 +326,38 @@ body[data-mode="story"] main { padding-bottom: 0; }
 
 .licenses { list-style: none; padding: 0; margin: 0; }
 
+/* ---------- first visit, and why ---------- */
+
+.benefits { list-style: none; padding: 0; margin: 0; counter-reset: why; }
+.benefits li { counter-increment: why; display: grid; grid-template-columns: 3.5rem 1fr; column-gap: 0.75rem; padding: 1.25rem 0; border-top: 1px solid var(--line); }
+.benefits li::before { content: counter(why); grid-row: span 2; font-family: var(--story); font-size: 3.25rem; line-height: 0.9; color: var(--muted); opacity: 0.55; }
+.benefits b { display: block; font-family: var(--story); font-weight: 400; font-size: 1.3125rem; }
+.benefits span { color: var(--muted); }
+.inspiration { display: flex; flex-direction: column; gap: 0.625rem; }
+
+/* The first visit takes the whole window. */
+body:has(.landing) .shell { max-width: none; }
+body:has(.landing) .topbar { display: none; }
+body:has(.landing) main { padding: 0; gap: 0; }
+
+.landing .bar { position: sticky; top: 0; z-index: 6; display: flex; align-items: center; justify-content: space-between; padding: calc(env(safe-area-inset-top) + 0.625rem) max(1.25rem, 50% - 32rem) 0.625rem; background: var(--bg); border-bottom: 1px solid var(--line); }
+.wordmark { font-family: var(--story); font-size: 1.1875rem; }
+.landing .bar .secondary { min-height: 2.75rem; border-radius: 999px; }
+
+.band { padding: clamp(3.5rem, 9vw, 7rem) 1.25rem; scroll-margin-top: 4rem; }
+.col { max-width: 64rem; margin: 0 auto; }
+.col.narrow { max-width: 34rem; display: flex; flex-direction: column; gap: 0.875rem; }
+.landing h2 { font-family: var(--story); font-weight: 400; font-size: clamp(1.75rem, 4vw, 2.5rem); line-height: 1.2; color: inherit; margin-bottom: 0.5rem; }
+.landing h2:focus { outline: none; }
+
+.hero h1 { font-size: clamp(1.625rem, 8.2vw, 3.25rem); line-height: 1.12; letter-spacing: -0.015em; }
+.hero p { margin: 0.5rem 0 1rem; font-size: 1.25rem; color: var(--muted); text-wrap: pretty; }
+.hero .primary { border-radius: 999px; padding: 0 2rem; font-size: 1.0625rem; }
+
+.band.grey { background: color-mix(in oklab, var(--ink) 9%, var(--bg)); }
+.big { font-family: var(--story); font-style: italic; font-size: clamp(0.875rem, 4.6vw, 1.75rem); line-height: 1.25; text-wrap: balance; }
+.band.rule { border-block: 1px solid var(--line); }
+
 /* ---------- past ---------- */
 
 .segmented { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 0.25rem; padding: 0.25rem; background: var(--sunken); border-radius: 12px; margin-bottom: -0.75rem; }

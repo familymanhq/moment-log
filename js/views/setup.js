@@ -1,3 +1,4 @@
+import { landing } from './landing.js';
 import { createGitHubBackend } from '../storage/github.js';
 import { h } from '../ui.js';
 
@@ -43,11 +44,7 @@ export function setupView(root, { config, saveConfig }) {
 
   const link = (href, text) => h('a', { href, target: '_blank', rel: 'noopener' }, text);
 
-  root.append(...[
-    h('header', { class: 'page-head' },
-      h('h1', {}, config ? 'Change connection' : 'Moment Log'),
-      h('p', {}, 'Say what happened. It saves here and to your private GitHub repo.'),
-      h('p', {}, 'Set up each device once. Sync with GitHub shares moments between them.')),
+  const steps = [
     h('ol', { class: 'steps' },
       h('li', {}, link('https://github.com/new', 'Make a private repo'), ' for your moments, if you do not have one.'),
       h('li', {}, link('https://github.com/settings/personal-access-tokens/new', 'Make a fine-grained key'),
@@ -58,6 +55,15 @@ export function setupView(root, { config, saveConfig }) {
       h('label', { class: 'field-label', for: 'token' }, 'Key'), token,
       h('p', { class: 'field-note' }, 'The key stays on this device.'),
       error, connect),
-    config && h('div', { class: 'alt' }, h('a', { href: '#/settings' }, 'Cancel')),
-  ].filter(Boolean));
+  ];
+
+  // Already connected: just the form. First visit: say what this is for before asking for a key.
+  if (config) {
+    root.append(
+      h('header', { class: 'page-head' }, h('h1', {}, 'Change connection')),
+      ...steps,
+      h('div', { class: 'alt' }, h('a', { href: '#/settings' }, 'Cancel')));
+    return;
+  }
+  root.append(landing(steps));
 }

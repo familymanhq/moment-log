@@ -1,13 +1,13 @@
 // Caches the app itself so it opens with no signal. Moments are never cached here.
 // Bump VERSION on every deploy (deploy.ps1 does it).
-const VERSION = 'ml-20261216110038';
+const VERSION = 'ml-20261216132422';
 const FILES = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css',
-  'js/app.js', 'js/ui.js', 'js/format.js', 'js/feelings.js', 'js/store.js', 'js/insights.js', 'js/export.js',
+  'js/app.js', 'js/about.js', 'js/ui.js', 'js/format.js', 'js/feelings.js', 'js/store.js', 'js/insights.js', 'js/export.js',
   'js/storage/github.js',
   'js/views/capture.js', 'js/views/reflect.js', 'js/views/editor.js', 'js/views/feeling-picker.js',
   'js/views/setup.js', 'js/views/past.js', 'js/views/moment.js', 'js/views/patterns.js',
-  'js/views/settings.js', 'js/views/dig.js',
+  'js/views/settings.js', 'js/views/dig.js', 'js/views/landing.js',
   'fonts/source-sans-3-latin-400-normal.woff2', 'fonts/source-sans-3-latin-600-normal.woff2',
   'fonts/literata-latin-400-normal.woff2', 'fonts/literata-latin-400-italic.woff2',
   'fonts/LICENSE-literata.txt', 'fonts/LICENSE-source-sans-3.txt',
